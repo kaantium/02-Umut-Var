@@ -7,3 +7,11 @@ Software Features
 * A database that keeps the personal information of the earthquake victims assisted and the data of the aid products
 * Database representation
 * User-friendly interface with record addition, record deletion and record search panels
+
+## Kurulum / Çalıştırma
+* Visual Studio 2022 ile `umutvar.sln` açılıp derlenir (.NET Framework 4.7.2, **x86** hedefi — Jet OLEDB 4.0 yalnızca 32-bit çalışır).
+* Veritabanı dosyası yoksa uygulama ilk açılışta boş bir `deprem.mdb` oluşturur.
+* Veritabanı yolu `App.config` içindeki `DatabasePath` ayarıyla belirlenir. Boş bırakılırsa önce `C:\deprem.mdb` (varsa), yoksa uygulama klasörü kullanılır.
+
+## Veri gizliliği
+Veritabanı yardım alanların kimlik, telefon ve adres bilgilerini içerir. `.mdb` dosyaları `.gitignore` ile repodan hariç tutulmuştur; gerçek veri içeren bir veritabanını asla paylaşmayın veya commit'lemeyin.

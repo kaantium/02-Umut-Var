@@ -1,0 +1,12 @@
+# Build çıktıları
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Veritabanları: kişisel veri içerir, ASLA commit'lemeyin (KVKK)
+*.mdb
+*.accdb
+*.ldb
+*.laccdb

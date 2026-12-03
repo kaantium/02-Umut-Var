@@ -47,7 +47,7 @@
             this.TBox_Adres = new System.Windows.Forms.TextBox();
             this.TBox_Saat = new System.Windows.Forms.TextBox();
             this.TBox_Telefon = new System.Windows.Forms.TextBox();
-            this.TBox_Soyad = new System.Windows.Forms.TextBox();
+            this.TBox_Kisi = new System.Windows.Forms.TextBox();
             this.TBox_Ad = new System.Windows.Forms.TextBox();
             this.label6 = new System.Windows.Forms.Label();
             this.label5 = new System.Windows.Forms.Label();
@@ -61,8 +61,8 @@
             this.TBox_ID_Sil = new System.Windows.Forms.TextBox();
             this.label7 = new System.Windows.Forms.Label();
             this.groupBox3 = new System.Windows.Forms.GroupBox();
-            this.textBox2 = new System.Windows.Forms.TextBox();
-            this.textBox1 = new System.Windows.Forms.TextBox();
+            this.TBox_AraTc = new System.Windows.Forms.TextBox();
+            this.TBox_AraAd = new System.Windows.Forms.TextBox();
             this.label10 = new System.Windows.Forms.Label();
             this.label8 = new System.Windows.Forms.Label();
             this.Timer_Database = new System.Windows.Forms.Timer(this.components);
@@ -96,6 +96,7 @@
             this.LView_MainTable.HoverSelection = true;
             this.LView_MainTable.Location = new System.Drawing.Point(12, 38);
             this.LView_MainTable.Name = "LView_MainTable";
+            this.LView_MainTable.FullRowSelect = true;
             this.LView_MainTable.ShowItemToolTips = true;
             this.LView_MainTable.Size = new System.Drawing.Size(1306, 301);
             this.LView_MainTable.TabIndex = 1;
@@ -159,7 +160,7 @@
             this.groupBox1.Controls.Add(this.TBox_Adres);
             this.groupBox1.Controls.Add(this.TBox_Saat);
             this.groupBox1.Controls.Add(this.TBox_Telefon);
-            this.groupBox1.Controls.Add(this.TBox_Soyad);
+            this.groupBox1.Controls.Add(this.TBox_Kisi);
             this.groupBox1.Controls.Add(this.TBox_Ad);
             this.groupBox1.Controls.Add(this.label6);
             this.groupBox1.Controls.Add(this.label5);
@@ -180,6 +181,7 @@
             // 
             this.TBox_Tc.Location = new System.Drawing.Point(80, 54);
             this.TBox_Tc.Name = "TBox_Tc";
+            this.TBox_Tc.MaxLength = 11;
             this.TBox_Tc.Size = new System.Drawing.Size(210, 20);
             this.TBox_Tc.TabIndex = 15;
             // 
@@ -203,6 +205,8 @@
             // 
             this.TBox_Saat.Location = new System.Drawing.Point(80, 132);
             this.TBox_Saat.Name = "TBox_Saat";
+            this.TBox_Saat.ReadOnly = true;
+            this.TBox_Saat.TabStop = false;
             this.TBox_Saat.Size = new System.Drawing.Size(210, 20);
             this.TBox_Saat.TabIndex = 12;
             // 
@@ -213,12 +217,12 @@
             this.TBox_Telefon.Size = new System.Drawing.Size(210, 20);
             this.TBox_Telefon.TabIndex = 11;
             // 
-            // TBox_Soyad
+            // TBox_Kisi
             // 
-            this.TBox_Soyad.Location = new System.Drawing.Point(80, 80);
-            this.TBox_Soyad.Name = "TBox_Soyad";
-            this.TBox_Soyad.Size = new System.Drawing.Size(210, 20);
-            this.TBox_Soyad.TabIndex = 10;
+            this.TBox_Kisi.Location = new System.Drawing.Point(80, 80);
+            this.TBox_Kisi.Name = "TBox_Kisi";
+            this.TBox_Kisi.Size = new System.Drawing.Size(210, 20);
+            this.TBox_Kisi.TabIndex = 10;
             // 
             // TBox_Ad
             // 
@@ -317,6 +321,7 @@
             // 
             this.TBox_ID_Sil.Location = new System.Drawing.Point(172, 19);
             this.TBox_ID_Sil.Name = "TBox_ID_Sil";
+            this.TBox_ID_Sil.MaxLength = 11;
             this.TBox_ID_Sil.Size = new System.Drawing.Size(303, 20);
             this.TBox_ID_Sil.TabIndex = 6;
             // 
@@ -331,8 +336,8 @@
             // 
             // groupBox3
             // 
-            this.groupBox3.Controls.Add(this.textBox2);
-            this.groupBox3.Controls.Add(this.textBox1);
+            this.groupBox3.Controls.Add(this.TBox_AraTc);
+            this.groupBox3.Controls.Add(this.TBox_AraAd);
             this.groupBox3.Controls.Add(this.label10);
             this.groupBox3.Controls.Add(this.label8);
             this.groupBox3.Location = new System.Drawing.Point(833, 515);
@@ -342,21 +347,21 @@
             this.groupBox3.TabStop = false;
             this.groupBox3.Text = "ARAMA";
             // 
-            // textBox2
+            // TBox_AraTc
             // 
-            this.textBox2.Location = new System.Drawing.Point(301, 17);
-            this.textBox2.Name = "textBox2";
-            this.textBox2.Size = new System.Drawing.Size(177, 20);
-            this.textBox2.TabIndex = 8;
-            this.textBox2.TextChanged += new System.EventHandler(this.textBox2_TextChanged);
+            this.TBox_AraTc.Location = new System.Drawing.Point(301, 17);
+            this.TBox_AraTc.Name = "TBox_AraTc";
+            this.TBox_AraTc.Size = new System.Drawing.Size(177, 20);
+            this.TBox_AraTc.TabIndex = 8;
+            this.TBox_AraTc.TextChanged += new System.EventHandler(this.TBox_AraTc_TextChanged);
             // 
-            // textBox1
+            // TBox_AraAd
             // 
-            this.textBox1.Location = new System.Drawing.Point(40, 17);
-            this.textBox1.Name = "textBox1";
-            this.textBox1.Size = new System.Drawing.Size(174, 20);
-            this.textBox1.TabIndex = 7;
-            this.textBox1.TextChanged += new System.EventHandler(this.textBox1_TextChanged);
+            this.TBox_AraAd.Location = new System.Drawing.Point(40, 17);
+            this.TBox_AraAd.Name = "TBox_AraAd";
+            this.TBox_AraAd.Size = new System.Drawing.Size(174, 20);
+            this.TBox_AraAd.TabIndex = 7;
+            this.TBox_AraAd.TextChanged += new System.EventHandler(this.TBox_AraAd_TextChanged);
             // 
             // label10
             // 
@@ -421,7 +426,7 @@
         private System.Windows.Forms.TextBox TBox_Adres;
         private System.Windows.Forms.TextBox TBox_Saat;
         private System.Windows.Forms.TextBox TBox_Telefon;
-        private System.Windows.Forms.TextBox TBox_Soyad;
+        private System.Windows.Forms.TextBox TBox_Kisi;
         private System.Windows.Forms.TextBox TBox_Ad;
         private System.Windows.Forms.Label label6;
         private System.Windows.Forms.Label label5;
@@ -439,8 +444,8 @@
         private System.Windows.Forms.TextBox TBox_Tc;
         private System.Windows.Forms.Label label9;
         private System.Windows.Forms.ColumnHeader columnHeader8;
-        private System.Windows.Forms.TextBox textBox2;
-        private System.Windows.Forms.TextBox textBox1;
+        private System.Windows.Forms.TextBox TBox_AraTc;
+        private System.Windows.Forms.TextBox TBox_AraAd;
         private System.Windows.Forms.Label label10;
         private System.Windows.Forms.Timer Timer_Database;
     }

@@ -1,132 +1,360 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+using System.Configuration;
 using System.Data.OleDb;
-using System.Data.SqlClient;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
 
 namespace umutvar
 {
     public partial class Form1 : Form
     {
+        private const string TarihFormati = "dd.MM.yyyy HH:mm:ss";
+
+        private readonly string _dbPath;
+        private readonly string _connectionString;
+
         public Form1()
         {
             InitializeComponent();
+            _dbPath = ResolveDatabasePath();
+            _connectionString = "Provider=Microsoft.Jet.OLEDB.4.0;Data Source=" + _dbPath;
         }
+
         private void Form1_Load(object sender, EventArgs e)
         {
+            Timer_Database.Interval = 1000;
             Timer_Database.Start();
+            UpdateClock();
+
+            try
+            {
+                EnsureDatabase();
+            }
+            catch (Exception ex)
+            {
+                ShowError("Veritabanı hazırlanamadı:\n" + _dbPath, ex);
+            }
         }
-        OleDbConnection ConnectionDataBase = new OleDbConnection("Provider=Microsoft.Jet.OLEDB.4.0;Data Source=C:\\deprem.mdb");
-        OleDbCommand CommandDataBase = new OleDbCommand();
+
+        // ---------------------------------------------------------------- Veritabanı
+
+        /// <summary>
+        /// Yol önceliği: App.config "DatabasePath" > eski C:\deprem.mdb (varsa) > uygulama klasörü.
+        /// </summary>
+        private static string ResolveDatabasePath()
+        {
+            string configured = ConfigurationManager.AppSettings["DatabasePath"];
+            if (!string.IsNullOrWhiteSpace(configured))
+            {
+                configured = Environment.ExpandEnvironmentVariables(configured.Trim());
+                return Path.IsPathRooted(configured)
+                    ? configured
+                    : Path.Combine(Application.StartupPath, configured);
+            }
+
+            const string legacyPath = @"C:\deprem.mdb";
+            if (File.Exists(legacyPath))
+                return legacyPath;
+
+            return Path.Combine(Application.StartupPath, "deprem.mdb");
+        }
+
+        /// <summary>Veritabanı dosyası yoksa boş şemayla oluşturur.</summary>
+        private void EnsureDatabase()
+        {
+            if (File.Exists(_dbPath))
+                return;
+
+            string dir = Path.GetDirectoryName(_dbPath);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+
+            Type catalogType = Type.GetTypeFromProgID("ADOX.Catalog");
+            if (catalogType == null)
+                throw new InvalidOperationException("ADOX bileşeni bulunamadı, veritabanı oluşturulamıyor.");
+
+            dynamic catalog = Activator.CreateInstance(catalogType);
+            try
+            {
+                dynamic created = catalog.Create(_connectionString);
+                created.Close();
+            }
+            finally
+            {
+                System.Runtime.InteropServices.Marshal.FinalReleaseComObject(catalog);
+            }
+
+            using (var conn = OpenConnection())
+            using (var cmd = new OleDbCommand(
+                "CREATE TABLE deprem (" +
+                "Kimlik COUNTER PRIMARY KEY, adsoyad TEXT(255), tc TEXT(255), kisi TEXT(255), " +
+                "tel TEXT(255), adres TEXT(255), yardim TEXT(255), sayfa TEXT(255), tarih TEXT(255))", conn))
+            {
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        private OleDbConnection OpenConnection()
+        {
+            var conn = new OleDbConnection(_connectionString);
+            conn.Open();
+            return conn;
+        }
+
+        private static OleDbCommand CreateCommand(OleDbConnection conn, string sql, params object[] parameters)
+        {
+            var cmd = new OleDbCommand(sql, conn);
+            // Jet OLEDB parametreleri konumsaldır (?), sıra önemlidir.
+            foreach (object value in parameters)
+                cmd.Parameters.AddWithValue("?", value ?? DBNull.Value);
+            return cmd;
+        }
+
+        private void LoadRecords(string adFilter = "", string tcFilter = "")
+        {
+            using (var conn = OpenConnection())
+            using (var cmd = CreateCommand(conn,
+                "SELECT * FROM deprem WHERE adsoyad LIKE ? AND tc LIKE ? ORDER BY Kimlik DESC",
+                "%" + adFilter.Trim() + "%",
+                "%" + tcFilter.Trim() + "%"))
+            using (OleDbDataReader reader = cmd.ExecuteReader())
+            {
+                LView_MainTable.BeginUpdate();
+                try
+                {
+                    LView_MainTable.Items.Clear();
+                    while (reader.Read())
+                    {
+                        var item = new ListViewItem(reader["adsoyad"].ToString());
+                        item.SubItems.Add(reader["tc"].ToString());
+                        item.SubItems.Add(reader["kisi"].ToString());
+                        item.SubItems.Add(reader["tel"].ToString());
+                        item.SubItems.Add(reader["adres"].ToString());
+                        item.SubItems.Add(reader["yardim"].ToString());
+                        item.SubItems.Add(reader["sayfa"].ToString());
+                        item.SubItems.Add(reader["tarih"].ToString());
+                        item.Tag = reader["Kimlik"];
+                        LView_MainTable.Items.Add(item);
+                    }
+                }
+                finally
+                {
+                    LView_MainTable.EndUpdate();
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- Olaylar
 
         private void Button_ShowDatabase_Click(object sender, EventArgs e)
         {
             try
             {
-                ShowDatabase();
+                TBox_AraAd.Clear();
+                TBox_AraTc.Clear();
+                LoadRecords();
             }
-            catch 
+            catch (Exception ex)
             {
-                MessageBox.Show("Veritabanına Ulaşılamadı!");
+                ShowError("Veritabanına ulaşılamadı!", ex);
             }
         }
-        private void ShowDatabase()
-        {
-            LView_MainTable.Items.Clear();
-            ConnectionDataBase.Open();
-            OleDbCommand cmdDatabase = new OleDbCommand();
-            cmdDatabase.Connection = ConnectionDataBase;
-            cmdDatabase.CommandText = ("Select * From deprem");
-            OleDbDataReader readDatabase = cmdDatabase.ExecuteReader();
-            while (readDatabase.Read())
-            {
-                ListViewItem addDatabese = new ListViewItem();
-                addDatabese.Text = readDatabase["adsoyad"].ToString();
-                addDatabese.SubItems.Add(readDatabase["tc"].ToString());
-                addDatabese.SubItems.Add(readDatabase["kisi"].ToString());
-                addDatabese.SubItems.Add(readDatabase["tel"].ToString());
-                addDatabese.SubItems.Add(readDatabase["adres"].ToString());
-                addDatabese.SubItems.Add(readDatabase["yardim"].ToString());
-                addDatabese.SubItems.Add(readDatabase["sayfa"].ToString());
-                addDatabese.SubItems.Add(readDatabase["tarih"].ToString());
-                LView_MainTable.Items.Add(addDatabese);
 
-            }
-            ConnectionDataBase.Close();
-        }
         private void Btn_Kaydet_Click(object sender, EventArgs e)
         {
-            ConnectionDataBase.Open();
-            OleDbCommand saveData = 
-                new OleDbCommand("insert into deprem (adsoyad,tc,kisi,tel,adres,yardim,tarih) values ('" 
-                + TBox_Ad.Text.ToString() + "','" 
-                + TBox_Tc.Text.ToString() + "','" 
-                + TBox_Soyad.Text.ToString() + "','" 
-                + TBox_Telefon.Text.ToString() + "','" 
-                + TBox_Adres.Text.ToString() + "','" 
-                + TBox_Malzeme.Text.ToString() + "','" 
-                + TBox_Saat.Text.ToString() + "')", ConnectionDataBase);
-            saveData.ExecuteNonQuery();
-            ConnectionDataBase.Close();
-            ShowDatabase();
-            Clean_AllBox();
+            string adSoyad = TBox_Ad.Text.Trim();
+            string tc = TBox_Tc.Text.Trim();
+
+            if (adSoyad.Length == 0)
+            {
+                Warn("Ad soyad boş bırakılamaz.");
+                TBox_Ad.Focus();
+                return;
+            }
+            if (!IsElevenDigits(tc))
+            {
+                Warn("T.C. kimlik numarası 11 haneli olmalıdır.");
+                TBox_Tc.Focus();
+                return;
+            }
+            if (!IsValidTc(tc) && !Confirm(
+                    "Girilen T.C. kimlik numarası doğrulama kontrolünden geçmedi.\nYine de kaydedilsin mi?"))
+            {
+                TBox_Tc.Focus();
+                return;
+            }
+
+            try
+            {
+                using (var conn = OpenConnection())
+                {
+                    // Mükerrer yardım kontrolü
+                    int oncekiSayi;
+                    string sonTarih;
+                    using (var cmd = CreateCommand(conn,
+                        "SELECT tarih FROM deprem WHERE tc = ? ORDER BY Kimlik DESC", tc))
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        oncekiSayi = 0;
+                        sonTarih = null;
+                        while (reader.Read())
+                        {
+                            if (oncekiSayi == 0)
+                                sonTarih = reader["tarih"].ToString();
+                            oncekiSayi++;
+                        }
+                    }
+
+                    if (oncekiSayi > 0 && !Confirm(
+                            "DİKKAT: Bu T.C. kimlik numarasına daha önce " + oncekiSayi + " kez yardım verilmiş.\n" +
+                            "Son yardım: " + sonTarih + "\n\nYine de yeni yardım kaydı eklensin mi?"))
+                    {
+                        return;
+                    }
+
+                    using (var cmd = CreateCommand(conn,
+                        "INSERT INTO deprem (adsoyad, tc, kisi, tel, adres, yardim, tarih) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                        adSoyad,
+                        tc,
+                        TBox_Kisi.Text.Trim(),
+                        TBox_Telefon.Text.Trim(),
+                        TBox_Adres.Text.Trim(),
+                        TBox_Malzeme.Text.Trim(),
+                        DateTime.Now.ToString(TarihFormati)))
+                    {
+                        cmd.ExecuteNonQuery();
+                    }
+                }
+
+                Clean_AllBox();
+                LoadRecords();
+            }
+            catch (Exception ex)
+            {
+                ShowError("Kayıt eklenemedi!", ex);
+            }
         }
 
         private void Btn_Sil_Click(object sender, EventArgs e)
         {
-            ConnectionDataBase.Open();
-            CommandDataBase.Connection = ConnectionDataBase;
-            CommandDataBase.CommandText = "delete from deprem where tc='" + TBox_ID_Sil.Text + "'";
-            CommandDataBase.ExecuteNonQuery();
-            ConnectionDataBase.Close();
-            ShowDatabase();
-            Clean_AllBox();
-
-        }
-        private void textBox1_TextChanged(object sender, EventArgs e)
-        {
-            SearchinDatabase();
-        }
-        private void textBox2_TextChanged(object sender, EventArgs e)
-        {
-            SearchinDatabase();
-        }
-        private void SearchinDatabase()
-        {
-            LView_MainTable.Items.Clear();
-            ConnectionDataBase.Open();
-            OleDbCommand komut = new OleDbCommand("select * from deprem where tc like '%" + textBox2.Text + "%'", ConnectionDataBase);
-            OleDbDataReader oku = komut.ExecuteReader();
-            while (oku.Read())
+            string tc = TBox_ID_Sil.Text.Trim();
+            if (!IsElevenDigits(tc))
             {
-                ListViewItem ekle = new ListViewItem();
-                ekle.Text = oku["adsoyad"].ToString();
-                ekle.SubItems.Add(oku["tc"].ToString());
-                ekle.SubItems.Add(oku["kisi"].ToString());
-                ekle.SubItems.Add(oku["tel"].ToString());
-                ekle.SubItems.Add(oku["adres"].ToString());
-                ekle.SubItems.Add(oku["yardim"].ToString());
-                ekle.SubItems.Add(oku["sayfa"].ToString());
-                ekle.SubItems.Add(oku["tarih"].ToString());
-                LView_MainTable.Items.Add(ekle);
+                Warn("Silmek için 11 haneli T.C. kimlik numarası girin.");
+                TBox_ID_Sil.Focus();
+                return;
             }
-            ConnectionDataBase.Close();
+
+            try
+            {
+                using (var conn = OpenConnection())
+                {
+                    int count;
+                    using (var cmd = CreateCommand(conn, "SELECT COUNT(*) FROM deprem WHERE tc = ?", tc))
+                        count = Convert.ToInt32(cmd.ExecuteScalar());
+
+                    if (count == 0)
+                    {
+                        Warn("Bu T.C. kimlik numarasına ait kayıt bulunamadı.");
+                        return;
+                    }
+
+                    if (!Confirm(tc + " numarasına ait " + count + " yardım kaydı kalıcı olarak silinecek.\nEmin misiniz?"))
+                        return;
+
+                    using (var cmd = CreateCommand(conn, "DELETE FROM deprem WHERE tc = ?", tc))
+                        cmd.ExecuteNonQuery();
+                }
+
+                TBox_ID_Sil.Clear();
+                LoadRecords();
+            }
+            catch (Exception ex)
+            {
+                ShowError("Kayıt silinemedi!", ex);
+            }
         }
 
+        private void TBox_AraAd_TextChanged(object sender, EventArgs e)
+        {
+            Search();
+        }
+
+        private void TBox_AraTc_TextChanged(object sender, EventArgs e)
+        {
+            Search();
+        }
+
+        private void Search()
+        {
+            try
+            {
+                LoadRecords(TBox_AraAd.Text, TBox_AraTc.Text);
+            }
+            catch (Exception ex)
+            {
+                ShowError("Arama yapılamadı!", ex);
+            }
+        }
 
         private void Timer_Database_Tick(object sender, EventArgs e)
         {
-            TBox_Saat.Text = DateTime.Now.ToLongDateString() + " " + DateTime.Now.ToLongTimeString();
+            UpdateClock();
         }
+
+        // ---------------------------------------------------------------- Yardımcılar
+
+        private void UpdateClock()
+        {
+            // Sadece bilgi amaçlı; kayıt tarihi kaydetme anında alınır.
+            TBox_Saat.Text = DateTime.Now.ToString(TarihFormati);
+        }
+
         private void Clean_AllBox()
         {
-            TBox_Ad.Clear(); TBox_Soyad.Clear(); TBox_Tc.Clear(); TBox_Telefon.Clear(); TBox_Adres.Clear(); TBox_Malzeme.Clear(); TBox_Saat.Clear(); TBox_ID_Sil.Clear();
+            TBox_Ad.Clear();
+            TBox_Kisi.Clear();
+            TBox_Tc.Clear();
+            TBox_Telefon.Clear();
+            TBox_Adres.Clear();
+            TBox_Malzeme.Clear();
+            TBox_ID_Sil.Clear();
+        }
+
+        private static bool IsElevenDigits(string tc)
+        {
+            return tc.Length == 11 && tc.All(char.IsDigit);
+        }
+
+        /// <summary>T.C. kimlik numarası algoritma kontrolü.</summary>
+        private static bool IsValidTc(string tc)
+        {
+            if (!IsElevenDigits(tc) || tc[0] == '0')
+                return false;
+
+            int[] d = tc.Select(c => c - '0').ToArray();
+            int odd = d[0] + d[2] + d[4] + d[6] + d[8];
+            int even = d[1] + d[3] + d[5] + d[7];
+            int d10 = ((odd * 7 - even) % 10 + 10) % 10;
+            int d11 = d.Take(10).Sum() % 10;
+            return d[9] == d10 && d[10] == d11;
+        }
+
+        private static void Warn(string message)
+        {
+            MessageBox.Show(message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+
+        private static bool Confirm(string message)
+        {
+            return MessageBox.Show(message, "Onay", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                       MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+        }
+
+        private static void ShowError(string message, Exception ex)
+        {
+            MessageBox.Show(message + "\n\n" + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }
