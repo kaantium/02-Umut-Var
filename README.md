@@ -227,7 +227,7 @@ UmutVar
 │   └── Resources/          uygulama görselleri
 ├── pics/               ekran görüntüsü (FIG. 01)
 ├── umutvar.sln
-└── .github/readme/     README içeriği (project.json) · görseller kaantium/kaantium_template kit ile üretilir
+└── .github/readme/     README içeriği (project.json) · görseller kaantium/kaantium kit ile üretilir
 ```
 
 </details>
