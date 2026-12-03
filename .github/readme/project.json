@@ -1,0 +1,149 @@
+{
+  "project": {
+    "name": "UmutVar",
+    "symbol": "Uv",
+    "number": "02",
+    "group": "APP",
+    "rev": "2.0",
+    "year": "2023",
+    "tagline": "Yardım doğru kişiye, bir kez.",
+    "stack": "C# · .NET Framework 4.7.2 · Windows Forms · Access",
+    "status": "SAHADA KULLANILDI · v2",
+    "pills": [
+      "C#",
+      "TR"
+    ]
+  },
+  "sections": [
+    {
+      "id": "genel",
+      "title": "Genel Bakış",
+      "en": "OVERVIEW"
+    },
+    {
+      "id": "nasil",
+      "title": "Nasıl Çalışır",
+      "en": "HOW IT WORKS"
+    },
+    {
+      "id": "kurulum",
+      "title": "Kurulum",
+      "en": "QUICK START"
+    },
+    {
+      "id": "gizlilik",
+      "title": "Veri Gizliliği",
+      "en": "PRIVACY"
+    },
+    {
+      "id": "gelistirme",
+      "title": "Geliştirme",
+      "en": "DEVELOPMENT"
+    }
+  ],
+  "stats": [
+    {
+      "value": "2023",
+      "unit": "SAHA",
+      "label": "Maraş depremi bölgesinde"
+    },
+    {
+      "value": "8",
+      "unit": "ALAN",
+      "label": "her yardım kaydında"
+    },
+    {
+      "value": "11",
+      "unit": "HANE",
+      "label": "doğrulanan T.C. no"
+    },
+    {
+      "value": "1",
+      "unit": "DOSYA",
+      "label": "sunucusuz veritabanı"
+    }
+  ],
+  "flow": {
+    "nodes": [
+      {
+        "tag": "GİRİŞ",
+        "title": "Görevli",
+        "sub": "ad · T.C. · malzeme"
+      },
+      {
+        "tag": "FORM",
+        "title": "EKLE",
+        "sub": "Windows Forms"
+      },
+      {
+        "tag": "KONTROL",
+        "title": "T.C. sorgu",
+        "sub": "doğrula · daha önce?"
+      },
+      {
+        "tag": "DEPO",
+        "title": "deprem.mdb",
+        "sub": "Jet OLEDB 4.0"
+      },
+      {
+        "tag": "ÇIKIŞ",
+        "title": "Liste",
+        "sub": "ara · sil · say"
+      }
+    ],
+    "below": [
+      {
+        "at": 2,
+        "dir": "both",
+        "tag": "UYARI",
+        "title": "Önceki yardım",
+        "sub": "kaç kez · son tarih"
+      }
+    ],
+    "note": "↳ aynı T.C.'ye daha önce yardım verildiyse kayıt öncesi görevli uyarılır, karar onundur"
+  },
+  "specs": {
+    "rows": [
+      [
+        "Dil",
+        "C#"
+      ],
+      [
+        "Platform",
+        ".NET Framework 4.7.2"
+      ],
+      [
+        "Arayüz",
+        "Windows Forms"
+      ],
+      [
+        "Veritabanı",
+        "Access · .mdb"
+      ],
+      [
+        "Veri erişimi",
+        "Jet OLEDB 4.0"
+      ],
+      [
+        "Derleme hedefi",
+        "x86 · 32-bit"
+      ],
+      [
+        "İşletim sistemi",
+        "Windows 7 SP1 ve üzeri"
+      ],
+      [
+        "Sunucu",
+        "Gerekmez"
+      ],
+      [
+        "Kayıt alanı",
+        "8"
+      ],
+      [
+        "İlk sürüm",
+        "Şubat 2023"
+      ]
+    ]
+  }
+}

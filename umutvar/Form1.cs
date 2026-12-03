@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Configuration;
 using System.Data.OleDb;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Windows.Forms;
@@ -23,6 +24,12 @@ namespace umutvar
 
         private void Form1_Load(object sender, EventArgs e)
         {
+            // satirlar biraz daha ferah dursun diye bos imagelist
+            LView_MainTable.SmallImageList = new ImageList { ImageSize = new Size(1, 22) };
+
+            LView_MainTable.Resize += (o, args) => FitColumns();
+            FitColumns();
+
             Timer_Database.Interval = 1000;
             Timer_Database.Start();
             UpdateClock();
@@ -30,6 +37,7 @@ namespace umutvar
             try
             {
                 EnsureDatabase();
+                LoadRecords();
             }
             catch (Exception ex)
             {
@@ -37,11 +45,8 @@ namespace umutvar
             }
         }
 
-        // ---------------------------------------------------------------- Veritabanı
 
-        /// <summary>
-        /// Yol önceliği: App.config "DatabasePath" > eski C:\deprem.mdb (varsa) > uygulama klasörü.
-        /// </summary>
+        // once App.config, yoksa eski C:\deprem.mdb, o da yoksa exe'nin yani
         private static string ResolveDatabasePath()
         {
             string configured = ConfigurationManager.AppSettings["DatabasePath"];
@@ -60,7 +65,6 @@ namespace umutvar
             return Path.Combine(Application.StartupPath, "deprem.mdb");
         }
 
-        /// <summary>Veritabanı dosyası yoksa boş şemayla oluşturur.</summary>
         private void EnsureDatabase()
         {
             if (File.Exists(_dbPath))
@@ -105,7 +109,7 @@ namespace umutvar
         private static OleDbCommand CreateCommand(OleDbConnection conn, string sql, params object[] parameters)
         {
             var cmd = new OleDbCommand(sql, conn);
-            // Jet OLEDB parametreleri konumsaldır (?), sıra önemlidir.
+            // jet'te parametre isimleri onemsiz, siraya gore eslesiyor
             foreach (object value in parameters)
                 cmd.Parameters.AddWithValue("?", value ?? DBNull.Value);
             return cmd;
@@ -135,6 +139,8 @@ namespace umutvar
                         item.SubItems.Add(reader["sayfa"].ToString());
                         item.SubItems.Add(reader["tarih"].ToString());
                         item.Tag = reader["Kimlik"];
+                        if (LView_MainTable.Items.Count % 2 == 1)
+                            item.BackColor = Color.FromArgb(243, 245, 248);
                         LView_MainTable.Items.Add(item);
                     }
                 }
@@ -142,10 +148,10 @@ namespace umutvar
                 {
                     LView_MainTable.EndUpdate();
                 }
+                Lbl_KayitSayisi.Text = LView_MainTable.Items.Count + " kayıt";
             }
         }
 
-        // ---------------------------------------------------------------- Olaylar
 
         private void Button_ShowDatabase_Click(object sender, EventArgs e)
         {
@@ -189,7 +195,7 @@ namespace umutvar
             {
                 using (var conn = OpenConnection())
                 {
-                    // Mükerrer yardım kontrolü
+                    // daha once yardim almis mi
                     int oncekiSayi;
                     string sonTarih;
                     using (var cmd = CreateCommand(conn,
@@ -276,6 +282,14 @@ namespace umutvar
             }
         }
 
+        private void LView_MainTable_DoubleClick(object sender, EventArgs e)
+        {
+            if (LView_MainTable.SelectedItems.Count == 0)
+                return;
+            TBox_ID_Sil.Text = LView_MainTable.SelectedItems[0].SubItems[1].Text;
+            TBox_ID_Sil.Focus();
+        }
+
         private void TBox_AraAd_TextChanged(object sender, EventArgs e)
         {
             Search();
@@ -303,11 +317,20 @@ namespace umutvar
             UpdateClock();
         }
 
-        // ---------------------------------------------------------------- Yardımcılar
+
+        // pencere buyuyunce artan genislik YARDIM sutununa gitsin
+        private void FitColumns()
+        {
+            int others = 0;
+            foreach (ColumnHeader col in LView_MainTable.Columns)
+                if (col != columnHeader6)
+                    others += col.Width;
+            int width = LView_MainTable.ClientSize.Width - others;
+            columnHeader6.Width = Math.Max(width, 200);
+        }
 
         private void UpdateClock()
         {
-            // Sadece bilgi amaçlı; kayıt tarihi kaydetme anında alınır.
             TBox_Saat.Text = DateTime.Now.ToString(TarihFormati);
         }
 
@@ -327,7 +350,6 @@ namespace umutvar
             return tc.Length == 11 && tc.All(char.IsDigit);
         }
 
-        /// <summary>T.C. kimlik numarası algoritma kontrolü.</summary>
         private static bool IsValidTc(string tc)
         {
             if (!IsElevenDigits(tc) || tc[0] == '0')
